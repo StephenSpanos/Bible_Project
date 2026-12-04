@@ -1,0 +1,63 @@
+You built a working medallion project end to end in this session. It covered most of the Ingestion and Transformation sections, which are the two heaviest parts of the exam. The section weights below are the ones I found earlier, from the current outline of the Data Engineer Associate exam: 45 questions in 90 minutes.
+
+## What you did
+
+**Setup and ingestion**
+- Created the `scripture` catalog with `bronze`, `silver` and `gold` schemas, plus a `bronze.raw` volume.
+- Downloaded the KJV and topical-bible CSVs from GitHub into the volume using Python.
+- Loaded `kjv_raw` and `topical_bible_raw` with `COPY INTO`, and confirmed that a rerun loads 0 rows.
+- Loaded the ASV and KJVPCE translations with Auto Loader. You confirmed it loads incrementally using the checkpoint and `cloud_files_state`.
+
+**Transformation**
+- Built `silver.books` and `silver.verses`. That meant fixing Roman-numeral book names, solving the missing "Revelation of John", and using a broadcast join. You checked the bronze and silver row counts against each other.
+- Built `silver.words` with `posexplode`, a stopword flag that keeps "lord" and "god", and a fix for curly apostrophes.
+- Built three gold tables, `word_counts_by_book`, `word_counts_overall` and `book_stats`, with comments for Genie.
+
+**Sermon pipeline**
+- Found that YouTube blocks cloud servers, both Databricks and my sandbox. You switched to copying transcripts by hand, and I convert them to JSON.
+- Built a Lakeflow declarative pipeline with:
+  - `bronze.sermons_raw`, a streaming table that uses `read_files`
+  - `silver.sermons`, a streaming table with expectations
+  - `gold.sermon_scripture_refs`, a materialized view
+- The reference extractor handles ranges and garbled captions, and it found 20 distinct cited verses across 2 sermons.
+- Learned that file order in a pipeline doesn't matter, because it builds a dependency graph.
+- Set up a Genie space with instructions and an example query, "Which verses does each pastor cite most often?"
+
+## What's left
+
+**Finish the current sections**
+1. Test pipeline incrementality: add a third sermon and confirm only that file is processed.
+2. Practice Auto Loader schema evolution: `schemaEvolutionMode`, the rescued data column, and what happens when a new column arrives.
+3. Learn the other expectation actions, `FAIL UPDATE` and `DROP ROW`, and where to find expectation metrics in the event log.
+4. Optional: build a manual corrections table for caption errors like "Mark 32", and capture chapter-only references.
+5. Learn `MERGE INTO` and change data capture with `AUTO CDC` (formerly `APPLY CHANGES`), which the exam often tests.
+
+**Lakeflow Jobs (16%)**
+6. Create a job with several tasks: a pipeline refresh, then a notebook task. Add dependencies between them.
+7. Practice retries, timeouts, `If/else` condition tasks, and task values passed between tasks.
+8. Try triggers: a schedule, file arrival on the sermons folder, and table update.
+9. Learn job monitoring: run history, repair runs, and notifications.
+
+**Governance and security (15%)**
+10. Compare managed and external tables and volumes, and learn what `DROP` does to each.
+11. Practice `GRANT`, `REVOKE` and `SHOW GRANTS` at the catalog, schema and table levels, plus `USE CATALOG` and `USE SCHEMA`.
+12. Create a row filter and a column mask on one of your tables. Learn what ABAC policies are.
+13. Learn lineage in Catalog Explorer, system tables, and Delta Sharing basics.
+
+**CI/CD (10%)**
+14. Connect a Git folder to GitHub, then create a branch, commit and open a pull request.
+15. Learn Declarative Automation Bundles (formerly Asset Bundles): the `databricks.yml` structure, targets and `bundle deploy`. Install the Databricks CLI locally if you're willing; otherwise, study it on paper.
+
+**Troubleshooting, monitoring and optimization (10%)**
+16. Read the Spark UI for skew, shuffle and spill, using your `words` table as a test case.
+17. Learn Delta maintenance: `OPTIMIZE`, `VACUUM`, `DESCRIBE HISTORY`, time travel and `RESTORE`.
+18. Learn Liquid Clustering (`CLUSTER BY`), predictive optimization, and when to choose clustering over partitioning.
+
+**Platform (6%)**
+19. Review serverless vs classic compute, SQL warehouses, and workspace and Unity Catalog architecture.
+
+**Exam readiness**
+20. Take the official practice exam, then timed mock exams. Aim for 80% or higher before you book.
+21. Review your weakest sections and redo the hands-on steps for them.
+
+Some features may be limited in Free Edition, mainly parts of governance and CI/CD. Test each one, and if it isn't available, study it from the docs instead. When you pick this up again, I'd start with item 6: putting the sermon pipeline in a weekly job. It builds directly on today's work and covers the second-heaviest remaining section.
