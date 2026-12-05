@@ -1,0 +1,37 @@
+Here is the runbook. I wrote it from what we've built, so check the Databricks notebook and file names against yours. I haven't seen the code that fills `video_queue`, so step 1 assumes that part already works.
+
+## Part 1: On your laptop
+
+1. **Add the new video to the queue.** Run whatever step you used to find new videos and insert them into `scripture.bronze.video_queue`. It uses the YouTube API key stored in `scripture.default.youtube_api_key`. If you only have one new sermon, you can insert a row by hand with its `video_id`, `title`, and `published_at`.
+2. **Export the queue.** In Databricks, export videos that still need transcripts to `queued.csv` in your `SermonProject` folder. The load step marks finished videos as done, so only new ones appear.
+3. **Run the script.** In Terminal:
+   ```
+   cd SermonProject
+   python3 get_sermons.py
+   ```
+   It handles up to 20 videos per run, with random 20–40 second waits. If YouTube blocks you, stop and wait a good while, or switch to a hotspot, before retrying. Progress is saved in `transcripts.jsonl`. Videos with no captions go in `skipped.txt`.
+4. **Upload the file.** In Databricks, go to **Catalog → scripture → bronze → landing**, then upload `transcripts.jsonl`. Upload the whole file and overwrite the old one. The load step dedupes by `video_id`, so repeated rows are harmless.
+
+## Part 2: In Databricks, in this order
+
+| Stage | What to run | Check |
+|---|---|---|
+| Bronze | The load cell (reads `/Volumes/scripture/bronze/landing/transcripts.jsonl`, merges into `sermon_transcripts`, updates the queue status) | The cell's counts show the new videos |
+| Silver (clean) | The `CREATE OR REPLACE TABLE scripture.silver.sermons_landing_clean` statement | `SELECT count(*)` matches the transcript count |
+| Silver (notes) | The `INSERT ... WHERE NOT EXISTS` cell, then step 3 (`sermon_notes` and `sermon_notes_flat`) | The `bad_parse` query returns 0 |
+| Gold | Open the pipeline `scripture_pipeline_landed` and click **Run pipeline** | The `pastor / verse_rows / sermons` query shows the new sermon |
+| Genie | No refresh needed | Ask about the new sermon |
+
+The notes step skips sermons that already have notes, so only new ones cost model tokens. The clean table and the gold view are rebuilt each time, which is cheap.
+
+## Part 3: Genie
+
+Genie reads the live tables, so it sees new rows once the earlier steps finish. The only extra step comes when a new speaker or topic appears. Then go to **Configure → Sources** and use **Refresh prompt matching** on `pastor`, `speaker`, and `topics`. Check the new sermon with a test question, such as "Which verses did [speaker] cite on [date]?"
+
+## Common problems
+
+- **Null speaker.** A title without two `|` separators gives a null speaker. Add the `COALESCE` fix to `sermons_landing_clean`, or correct the title.
+- **Missing notes for a video.** Check `ai_response.errorMessage` in `sermon_notes_raw`. Delete the failed row and rerun the insert to retry.
+- **Pipeline error about ownership.** Run only `scripture_pipeline_landed`, and don't use the old pipeline.
+
+To cut this to one click, put the Databricks steps (load, clean, notes, step 3, pipeline refresh) into a single Lakeflow Job with tasks in that order. The laptop part and the upload would remain manual. I can write that job if you'd like.
