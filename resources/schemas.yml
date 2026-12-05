@@ -1,0 +1,16 @@
+resources:
+  schemas:
+    bronze:
+      name: bronze
+      catalog_name: ${var.catalog}
+      comment: Raw ingested data.
+
+    silver:
+      name: silver
+      catalog_name: ${var.catalog}
+      comment: Cleaned and conformed data.
+
+    gold:
+      name: gold
+      catalog_name: ${var.catalog}
+      comment: Curated data for consumption.
