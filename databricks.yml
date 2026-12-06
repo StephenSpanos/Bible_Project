@@ -1,0 +1,19 @@
+bundle:
+  name: scripture_platform
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog for this deployment.
+
+targets:
+  dev:
+    default: true
+    variables:
+      catalog: scripture_dev
+
+  prod:
+    variables:
+      catalog: scripture_prod
