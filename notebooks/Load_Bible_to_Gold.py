@@ -324,6 +324,68 @@ words.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{c
 
 # COMMAND ----------
 
+# DBTITLE 1,Silver: topic_verse
+# DBTITLE 1,Silver: topic_verses
+OSIS_CODES = ["Gen","Exod","Lev","Num","Deut","Josh","Judg","Ruth","1Sam","2Sam","1Kgs","2Kgs","1Chr","2Chr",
+    "Ezra","Neh","Esth","Job","Ps","Prov","Eccl","Song","Isa","Jer","Lam","Ezek","Dan","Hos","Joel","Amos",
+    "Obad","Jonah","Mic","Nah","Hab","Zeph","Hag","Zech","Mal","Matt","Mark","Luke","John","Acts","Rom",
+    "1Cor","2Cor","Gal","Eph","Phil","Col","1Thess","2Thess","1Tim","2Tim","Titus","Phlm","Heb","Jas",
+    "1Pet","2Pet","1John","2John","3John","Jude","Rev"]
+assert len(OSIS_CODES) == 66
+osis_map = spark.createDataFrame(
+    [(code, order) for order, code in enumerate(OSIS_CODES, start=1)], "osis_code STRING, book_order INT")
+
+PAT = r"^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)$"
+
+def parts(prefix):
+    s = F.col(f"{prefix}_str")
+    return (s.rlike(PAT),
+            F.regexp_extract(s, PAT, 1),
+            F.regexp_extract(s, PAT, 2).cast("int"),
+            F.regexp_extract(s, PAT, 3).cast("int"))
+
+split_osis = F.split("osis", "-")
+raw = (spark.table(f"{catalog}.bronze.topical_bible_raw")
+    .select("topic", "topic_key", "reference", "osis",
+            F.col("openbible_score").try_cast("double").alias("score"))
+    .withColumn("start_str", F.get(split_osis, F.lit(0)))
+    .withColumn("end_str", F.coalesce(F.get(split_osis, F.lit(1)), F.get(split_osis, F.lit(0)))))
+
+ok_s, code_s, ch_s, v_s = parts("start")
+ok_e, code_e, ch_e, v_e = parts("end")
+parsed = (raw
+    .withColumn("ok", ok_s & ok_e)
+    .withColumn("s_code", code_s).withColumn("s_ch", ch_s).withColumn("s_v", v_s)
+    .withColumn("e_code", code_e).withColumn("e_ch", ch_e).withColumn("e_v", v_e))
+
+bad = parsed.where("NOT ok OR ok IS NULL")
+print("unparsed references:", bad.count())
+display(bad.select("topic", "reference", "osis").limit(10))
+
+good = (parsed.where("ok")
+    .join(F.broadcast(osis_map.withColumnRenamed("osis_code", "s_code").withColumnRenamed("book_order", "s_book")), "s_code")
+    .join(F.broadcast(osis_map.withColumnRenamed("osis_code", "e_code").withColumnRenamed("book_order", "e_book")), "e_code")
+    .withColumn("start_id", (F.col("s_book") * 1000000 + F.col("s_ch") * 1000 + F.col("s_v")).cast("int"))
+    .withColumn("end_id", (F.col("e_book") * 1000000 + F.col("e_ch") * 1000 + F.col("e_v")).cast("int"))
+    .select("topic", "topic_key", "reference", "osis", "score", "start_id", "end_id"))
+good.createOrReplaceTempView("topic_refs")
+spark.table(f"{catalog}.silver.verses").where("translation = 'KJV'").select("verse_id").createOrReplaceTempView("kjv_ids")
+
+spark.sql(f"""
+CREATE OR REPLACE TABLE {catalog}.silver.topic_verses AS
+SELECT /*+ RANGE_JOIN(v, 1000) */
+       r.topic, r.topic_key, v.verse_id, r.score, r.reference, r.osis, (r.start_id <> r.end_id) AS is_range
+FROM topic_refs r JOIN kjv_ids v ON v.verse_id BETWEEN r.start_id AND r.end_id
+""")
+
+tv = spark.table(f"{catalog}.silver.topic_verses")
+print("topic_verses rows:", tv.count(), "| topics:", tv.select("topic_key").distinct().count())
+print("references with no KJV verse found:",
+      spark.sql("SELECT COUNT(*) FROM topic_refs r WHERE NOT EXISTS (SELECT 1 FROM kjv_ids v WHERE v.verse_id BETWEEN r.start_id AND r.end_id)").collect()[0][0])
+display(tv.where("topic_key = '10-commandments'").orderBy("verse_id").limit(10))
+
+# COMMAND ----------
+
 # DBTITLE 1,Gold: parallel verses
 codes = list(TRANSLATIONS)
 parallel = (spark.table(f"{catalog}.silver.verses")
