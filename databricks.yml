@@ -7,13 +7,21 @@ include:
 variables:
   catalog:
     description: Catalog for this deployment.
+  warehouse_id:
+    description: SQL warehouse used by the Genie agent.
+  genie_file:
+    description: Genie agent definition file for this target.
 
 targets:
   dev:
     default: true
     variables:
       catalog: scripture_dev
+      warehouse_id: bceb7d9588f25be8
+      genie_file: scripture_genie.dev.geniespace.json
 
   prod:
     variables:
       catalog: scripture_prod
+      warehouse_id: bceb7d9588f25be8   # change if prod uses a different warehouse
+      genie_file: scripture_genie.prod.geniespace.json

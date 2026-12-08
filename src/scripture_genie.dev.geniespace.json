@@ -1,0 +1,285 @@
+{
+  "benchmarks": {
+    "questions": [
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT COUNT(*) AS book_count\n",
+              "FROM scripture_dev.gold.book_stats\n",
+              "WHERE testament = 'OT'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "01f1eed99ced10079c705d7f723f53d6",
+        "question": [
+          "How many books are in the Old Testament?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT verses\n",
+              "FROM scripture_dev.gold.book_stats\n",
+              "WHERE book_name = 'Psalms'"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "01f1eed99cdb1218944bf52e626930ba",
+        "question": [
+          "How many verses are in Psalms?"
+        ]
+      },
+      {
+        "answer": [
+          {
+            "content": [
+              "SELECT book_name, testament, word_count\n",
+              "FROM scripture_dev.gold.word_counts_by_book\n",
+              "WHERE word = 'love'\n",
+              "ORDER BY word_count DESC\n",
+              "LIMIT 10"
+            ],
+            "format": "SQL"
+          }
+        ],
+        "id": "01f1eed99cc91904a1318754b0ff557b",
+        "question": [
+          "Which books mention 'love' most?"
+        ]
+      }
+    ]
+  },
+  "config": {
+    "sample_questions": [
+      {
+        "id": "01f1eed9943218779b6780e087d4d2fc",
+        "question": [
+          "Which books mention 'love' most?"
+        ]
+      },
+      {
+        "id": "01f1eed9944419bd86b9c43f474b0041",
+        "question": [
+          "How many verses are in Psalms?"
+        ]
+      },
+      {
+        "id": "01f1eed99457119c8a4ca1359e7503e3",
+        "question": [
+          "What are the top 10 most frequent words in the New Testament?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "column_configs": [
+          {
+            "column_name": "book_name",
+            "description": [
+              "Name of the Bible book, e.g. Genesis, Psalms, Matthew."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": [
+              "book",
+              "bible book"
+            ]
+          },
+          {
+            "column_name": "book_order",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "chapters",
+            "description": [
+              "Number of chapters in the book."
+            ],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "testament",
+            "description": [
+              "OT = Old Testament, NT = New Testament."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "total_words",
+            "description": [
+              "Total word count of the book, excluding stopwords \u2014 slightly lower than a raw text word count."
+            ],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "verses",
+            "description": [
+              "Number of verses in the book."
+            ],
+            "enable_format_assistance": true
+          }
+        ],
+        "description": [
+          "One row per Bible book with its structure statistics: number of chapters, verses, and total words. Use for questions like \"How many verses are in Psalms?\" or comparing book lengths. total_words excludes stopwords."
+        ],
+        "identifier": "scripture_dev.gold.book_stats"
+      },
+      {
+        "identifier": "scripture_dev.gold.translation_divergence",
+        "description": [
+          "Measures how much translations differ from each other. Use for questions about which translations or verses diverge most."
+        ]
+      },
+      {
+        "identifier": "scripture_dev.gold.translation_readability",
+        "description": [
+          "Readability scores for each translation. Use for questions about which translation is easiest or hardest to read."
+        ]
+      },
+      {
+        "identifier": "scripture_dev.gold.verse_parallel",
+        "description": [
+          "The same verse in several Bible translations, side by side. Use for comparing how translations word a verse."
+        ]
+      },
+      {
+        "column_configs": [
+          {
+            "column_name": "book_name",
+            "description": [
+              "Name of the Bible book, e.g. Genesis, Psalms, 1 John."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": [
+              "book",
+              "bible book"
+            ]
+          },
+          {
+            "column_name": "book_order",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "testament",
+            "description": [
+              "OT = Old Testament, NT = New Testament."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "word",
+            "description": [
+              "A single word from the book text, stored in lowercase."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "word_count",
+            "description": [
+              "Number of occurrences of the word in that book; stopwords are excluded."
+            ],
+            "enable_format_assistance": true
+          }
+        ],
+        "description": [
+          "Word frequency per Bible book: one row per (book, word) with the number of occurrences. Use for questions like \"Which books mention 'love' most?\" or word frequency within a book, testament, or set of books. Word counts exclude stopwords."
+        ],
+        "identifier": "scripture_dev.gold.word_counts_by_book"
+      },
+      {
+        "column_configs": [
+          {
+            "column_name": "books_appearing_in",
+            "description": [
+              "Number of distinct Bible books the word appears in."
+            ],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "word",
+            "description": [
+              "A single word from the Bible text, stored in lowercase."
+            ],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "word_count",
+            "description": [
+              "Total occurrences of the word across the whole Bible; stopwords are excluded."
+            ],
+            "enable_format_assistance": true
+          }
+        ],
+        "description": [
+          "Word frequency across the whole Bible: one row per word with its total count and the number of books it appears in. Use for questions about overall word frequency or how widely a word is used. Word counts exclude stopwords."
+        ],
+        "identifier": "scripture_dev.gold.word_counts_overall"
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "01f1eed9944115f0923ded99dbd40424",
+        "question": [
+          "Which books mention 'love' most?"
+        ],
+        "sql": [
+          "SELECT book_name, testament, word_count\n",
+          "FROM scripture_dev.gold.word_counts_by_book\n",
+          "WHERE word = 'love'\n",
+          "ORDER BY word_count DESC\n",
+          "LIMIT 10"
+        ]
+      }
+    ],
+    "join_specs": [],
+    "sql_snippets": {
+      "filters": [
+        {
+          "display_name": "OT Testament filter (Old Testament)",
+          "id": "01f1eed9943e125597c91db8a591399b",
+          "sql": [
+            "testament = 'OT'"
+          ]
+        },
+        {
+          "display_name": "NT Testament filter (New Testament)",
+          "id": "01f1eed9943f126f829a1e4ce8536ad0",
+          "sql": [
+            "testament = 'NT'"
+          ]
+        }
+      ]
+    },
+    "text_instructions": [
+      {
+        "id": "01f1eed994731217b7c497bf1b0ced1f",
+        "content": [
+          "This agent answers Bible word-count, book-statistics and translation questions from the scripture tables.\n",
+          "\n",
+          "Conventions:\n",
+          "- OT questions use the OT Testament filter. NT questions use the NT Testament filter.\n",
+          "- Word counts exclude common stopwords, so counts reflect meaningful words only.\n",
+          "- Words are stored in lowercase, single-token form.\n",
+          "- total_words in book_stats also excludes stopwords.\n",
+          "- Word counts and book statistics are based on the KJV.\n",
+          "- Use verse_parallel to compare translations, translation_divergence for how much translations differ, and translation_readability for how easy each one is to read.\n",
+          "- Name the translations in every comparison answer.\n",
+          "- Never add up verse counts across translations, since each translation repeats the same verses.\n"
+        ]
+      }
+    ]
+  },
+  "version": 2
+}

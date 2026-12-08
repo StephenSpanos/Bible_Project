@@ -1,0 +1,10 @@
+resources:
+  jobs:
+    load_bible:
+      name: load_bible_${bundle.target}
+      tasks:
+        - task_key: load_bible_to_gold
+          notebook_task:
+            notebook_path: ../notebooks/Load_Bible_to_Gold.py
+            base_parameters:
+              catalog: ${var.catalog}
