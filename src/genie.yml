@@ -1,0 +1,8 @@
+resources:
+  genie_spaces:
+    scripture_genie:
+      title: "Scripture Genie (${bundle.target})"
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/${var.genie_file}
+      description: Answers questions about Bible word counts, book statistics, translations, translation readability and topics. Word counts exclude stopwords.
+      parent_path: ${workspace.file_path}/genie
