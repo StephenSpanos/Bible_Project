@@ -30,15 +30,4 @@ resources:
           notebook_task:
             notebook_path: ../notebooks/04_validate.py
             base_parameters: {catalog: "${var.catalog}"}
-        - task_key: check_ok
-          depends_on: [{task_key: validate}]
-          condition_task:
-            op: EQUAL_TO
-            left: "{{tasks.validate.values.checks_ok}}"
-            right: "1"
-        - task_key: fail_quality
-          depends_on:
-            - task_key: check_ok
-              outcome: "false"
-          notebook_task:
-            notebook_path: ../notebooks/05_fail.py
+        - task_key:

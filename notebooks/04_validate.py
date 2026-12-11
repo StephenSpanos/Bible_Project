@@ -16,7 +16,7 @@ print("books actual:", books)
 print("gold book_stats actual:", gold_books)
 
 checks = {
-    "kjv_verses == 31103": kjv_verses == 31103,
+    "kjv_verses == 31102": kjv_verses == 31102,
     "books == 66": books == 66,
     "gold book_stats == 66": gold_books == 66,
 }
