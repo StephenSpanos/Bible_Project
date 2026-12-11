@@ -2,9 +2,43 @@ resources:
   jobs:
     load_bible:
       name: load_bible_${bundle.target}
+      email_notifications:
+        on_failure:
+          - sspanos@gmail.com
+      schedule:
+        quartz_cron_expression: '0 0 6 ? * SUN'
+        timezone_id: America/New_York
+        pause_status: PAUSED
       tasks:
-        - task_key: load_bible_to_gold
+        - task_key: ingest
+          max_retries: 2
           notebook_task:
-            notebook_path: ../notebooks/Load_Bible_to_Gold.py
-            base_parameters:
-              catalog: ${var.catalog}
+            notebook_path: ../notebooks/01_ingest.py
+            base_parameters: {catalog: "${var.catalog}"}
+        - task_key: silver
+          depends_on: [{task_key: ingest}]
+          notebook_task:
+            notebook_path: ../notebooks/02_silver.py
+            base_parameters: {catalog: "${var.catalog}"}
+        - task_key: gold
+          depends_on: [{task_key: silver}]
+          notebook_task:
+            notebook_path: ../notebooks/03_gold.py
+            base_parameters: {catalog: "${var.catalog}"}
+        - task_key: validate
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ../notebooks/04_validate.py
+            base_parameters: {catalog: "${var.catalog}"}
+        - task_key: check_ok
+          depends_on: [{task_key: validate}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.validate.values.checks_ok}}"
+            right: "1"
+        - task_key: fail_quality
+          depends_on:
+            - task_key: check_ok
+              outcome: "false"
+          notebook_task:
+            notebook_path: ../notebooks/05_fail.py
