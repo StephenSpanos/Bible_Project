@@ -4,12 +4,14 @@
 # MAGIC Books, aliases, verses (all translations), stopwords, words, topic_verses.
 
 # COMMAND ----------
+
 dbutils.widgets.text("catalog", "scripture_dev", "Catalog")
 catalog = dbutils.widgets.get("catalog").strip()
 assert catalog, "catalog widget is empty"
 from pyspark.sql import functions as F
 
 # COMMAND ----------
+
 # DBTITLE 1,Silver: books and book aliases
 OT = ["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel",
       "1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs",
@@ -69,6 +71,7 @@ for _, name, _ in book_rows:
 print("book aliases:", len(alias_rows))
 
 # COMMAND ----------
+
 # DBTITLE 1,Silver: verses (all translations)
 # Normalise source names: "I John" -> "1 John", "Revelation of John" -> "Revelation"
 name = F.trim(F.col("Book"))
@@ -95,12 +98,13 @@ verses = (spark.table(f"{catalog}.bronze.translations_raw")
 verses.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{catalog}.silver.verses")
 
 # COMMAND ----------
+
+# DBTITLE 1,Check silver coverage per translation
 bronze_counts = {r["translation"]: r["count"] for r in
                  spark.table(f"{catalog}.bronze.translations_raw").groupBy("translation").count().collect()}
 codes = [r["translation"] for r in spark.table(f"{catalog}.silver.translations").collect()]
 
 
-# DBTITLE 1,Check silver coverage per translation
 silver_counts = {r["translation"]: (r["verses"], r["books"]) for r in
     spark.table(f"{catalog}.silver.verses").groupBy("translation")
          .agg(F.count("*").alias("verses"), F.countDistinct("book_name").alias("books")).collect()}
@@ -121,6 +125,7 @@ for code in codes:
     print(f"{code}: {kjv_ids.subtract(ids).count()} KJV verses missing, {ids.subtract(kjv_ids).count()} extra verses")
 
 # COMMAND ----------
+
 # DBTITLE 1,Silver: stopwords and words
 COMMON_STOPWORDS = [
     "the","and","of","to","in","that","he","shall","for","i","his","a","they",
@@ -129,7 +134,7 @@ COMMON_STOPWORDS = [
     "upon","on","at","an","or","had","then","so","if","do","we","you","her",
     "she","us","our","your","its","there","when","who","what","no","also","into","out","up",
 ]
-EARLY_MODERN_STOPWORDS = ["thou","thy","thee","ye","hath","unto"]
+EARLY_MODERN_STOPWORDS = ["thou","thy","thee","ye","hath","unto","shalt","hast","doth","wilt","art","o","yea"]
 
 stop_rows = [(w, "all") for w in COMMON_STOPWORDS] + [(w, "early_modern") for w in EARLY_MODERN_STOPWORDS]
 assert len({w for w, _ in stop_rows}) == len(stop_rows), "a stopword is listed in two groups"
@@ -159,6 +164,7 @@ words = (spark.table(f"{catalog}.silver.verses")
 words.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{catalog}.silver.words")
 
 # COMMAND ----------
+
 # DBTITLE 1,Silver: topic_verses
 OSIS_CODES = ["Gen","Exod","Lev","Num","Deut","Josh","Judg","Ruth","1Sam","2Sam","1Kgs","2Kgs","1Chr","2Chr",
     "Ezra","Neh","Esth","Job","Ps","Prov","Eccl","Song","Isa","Jer","Lam","Ezek","Dan","Hos","Joel","Amos",
